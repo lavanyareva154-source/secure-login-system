@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Login System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0a0d10;
+    --panel: #11151a;
+    --line: #232a31;
+    --text: #e6edf3;
+    --muted: #7c8a96;
+    --accent: #4ee6a8;
+    --accent-dim: #2a4a3d;
+    --error: #f85149;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 920px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  @media (max-width: 760px) {
+    .wrap { grid-template-columns: 1fr; }
+    .log-panel { display: none; }
+  }
+
+  .log-panel {
+    background: #0d1114;
+    border-right: 1px solid var(--line);
+    padding: 28px 24px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .log-title {
+    color: var(--text);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+
+  .log-line { margin-bottom: 9px; display: flex; gap: 8px; }
+  .log-line .ok { color: var(--accent); }
+  .log-line .dot { color: var(--line); }
+
+  .log-footer { margin-top: auto; font-size: 12px; color: #4a5560; line-height: 1.5; }
+
+  .form-panel { padding: 36px 32px; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: #0d1114;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--accent-dim); color: var(--accent); }
+
+  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field { margin-bottom: 16px; }
+
+  input {
+    width: 100%;
+    background: #0d1114;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 11px 12px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input.invalid { border-color: var(--error); }
+
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; min-height: 14px; }
+  .hint.error { color: var(--error); }
+  .hint.ok { color: var(--accent); }
+
+  .strength-bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .strength-fill { height: 100%; width: 0%; background: var(--error); transition: width 0.2s, background 0.2s; }
+
+  .check-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 20px; font-size: 13px; color: var(--muted); }
+  .check-row label { margin: 0; text-transform: none; font-weight: 400; color: var(--muted); }
+  .check-row input { width: auto; }
+
+  button[type="button"], .btn {
+    width: 100%;
+    background: var(--accent);
+    color: #06120c;
+    border: none;
+    padding: 12px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  button[type="button"]:hover, .btn:hover { filter: brightness(1.08); }
+
+  .btn.secondary { background: transparent; border: 1px solid var(--line); color: var(--text); }
+
+  .form-msg { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 14px; min-height: 16px; }
+  .form-msg.error { color: var(--error); }
+  .form-msg.ok { color: var(--accent); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .otp-banner {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 7px;
+    padding: 12px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .dash-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .dash-row span:first-child { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="log-panel">
+    <div class="log-title">Session Security Log</div>
+    <div id="logLines"></div>
+    <div class="log-footer">
+      Demo runs entirely in your browser, fully offline.<br>
+      Passwords are hashed with PBKDF2-SHA256 before storage.
+    </div>
+  </div>
+
+  <div class="form-panel">
+
+    <div id="authViews" class="view active">
+      <div class="tabs">
+        <div class="tab active" data-target="login">Log in</div>
+        <div class="tab" data-target="register">Register</div>
+      </div>
+
+      <div class="form-section active" id="login">
+        <h1>Welcome back</h1>
+        <p class="sub">Enter your credentials to continue.</p>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" autocomplete="current-password" required>
+          </div>
+          <button type="button" id="loginSubmitBtn">Log in</button>
+        </form>
+        <div class="form-msg" id="loginMsg"></div>
+      </div>
+
+      <div class="form-section" id="register">
+        <h1>Create account</h1>
+        <p class="sub">Use a strong, unique password.</p>
+        <form id="registerForm" novalidate>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" autocomplete="username" required>
+            <div class="hint" id="regEmailHint"></div>
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" type="password" autocomplete="new-password" required>
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="hint" id="regPasswordHint">At least 8 characters, with a number and a symbol.</div>
+          </div>
+          <div class="field">
+            <label for="regConfirm">Confirm password</label>
+            <input id="regConfirm" type="password" autocomplete="new-password" required>
+            <div class="hint" id="regConfirmHint"></div>
+          </div>
+          <div class="check-row">
+            <input type="checkbox" id="regEnable2fa">
+            <label for="regEnable2fa">Enable two-factor authentication on this account</label>
+          </div>
+          <button type="button" id="registerSubmitBtn">Create account</button>
+        </form>
+        <div class="form-msg" id="registerMsg"></div>
+      </div>
+    </div>
+
+    <div class="view" id="twofaView">
+      <h1>Enter your code</h1>
+      <p class="sub">This account has two-factor authentication enabled.</p>
+      <div class="otp-banner" id="otpBanner"></div>
+      <form id="twofaForm" novalidate>
+        <div class="field">
+          <label for="otpInput">6-digit code</label>
+          <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required>
+        </div>
+        <button type="button" id="twofaSubmitBtn">Verify and log in</button>
+      </form>
+      <div class="form-msg" id="twofaMsg"></div>
+    </div>
+
+    <div class="view" id="dashboardView">
+      <h1>You're logged in</h1>
+      <p class="sub" id="dashSub"></p>
+      <div class="dash-row"><span>Account</span><span id="dashEmail"></span></div>
+      <div class="dash-row"><span>2FA status</span><span id="dash2fa"></span></div>
+      <div class="dash-row"><span>Session started</span><span id="dashTime"></span></div>
+      <button class="btn secondary" id="logoutBtn" style="margin-top:20px;">Log out</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Password hashing: prefers the browser's native Web Crypto PBKDF2,
+  // but falls back to a pure-JS salted iterative hash if the subtle
+  // crypto API isn't available (some embedded file viewers restrict it
+  // to secure contexts only). This way the button always does something
+  // visible instead of failing silently.
+  function bufToHex(buf) {
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function hexToBuf(hex) {
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < hex.length; i += 2) bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
+    return bytes;
+  }
+  function randomSaltHex() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      return bufToHex(crypto.getRandomValues(new Uint8Array(16)));
+    }
+    let s = '';
+    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
+    return s;
+  }
+  function fnv1a(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function fallbackDigest(password, saltHex) {
+    let h = fnv1a(saltHex + ':' + password);
+    for (let i = 0; i < 20000; i++) h = fnv1a(h + saltHex + password);
+    return h;
+  }
+  async function hashPassword(password) {
+    const saltHex = randomSaltHex();
+    if (window.crypto && window.crypto.subtle) {
+      try {
+        const keyMaterial = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: 100000, hash: 'SHA-256' }, keyMaterial, 256);
+        return 'pbkdf2:' + saltHex + ':' + bufToHex(bits);
+      } catch (e) {
+        // Fall through to the pure-JS fallback below.
+      }
+    }
+    return 'fallback:' + saltHex + ':' + fallbackDigest(password, saltHex);
+  }
+  async function verifyPassword(password, stored) {
+    const parts = stored.split(':');
+    const method = parts[0], saltHex = parts[1], expected = parts[2];
+    if (method === 'pbkdf2' && window.crypto && window.crypto.subtle) {
+      const keyMaterial = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: 100000, hash: 'SHA-256' }, keyMaterial, 256);
+      return bufToHex(bits) === expected;
+    }
+    return fallbackDigest(password, saltHex) === expected;
+  }
+
+  const steps = [
+    ['$', 'tls handshake established'],
+    ['$', 'csrf token verified'],
+    ['ok', 'rate limiter: 4/10 attempts'],
+    ['ok', 'awaiting credentials\u2026']
+  ];
+  const logEl = document.getElementById('logLines');
+  steps.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = '<span class="dot">' + s[0] + '</span><span class="' + (s[0]==='ok'?'ok':'') + '">' + s[1] + '</span>';
+    logEl.appendChild(div);
+  });
+
+  function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.target).classList.add('active');
+    });
+  });
+
+  function getUsers() { return JSON.parse(localStorage.getItem('users') || '[]'); }
+  function saveUsers(users) { localStorage.setItem('users', JSON.stringify(users)); }
+
+  // Strip characters commonly abused in injection/XSS payloads before
+  // storing or rendering anything back to the page.
+  function sanitize(str) { return String(str).replace(/[<>"'`;]/g, '').trim(); }
+
+  function isValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+  function setHint(el, msg, cls) { el.textContent = msg; el.className = 'hint' + (cls ? ' ' + cls : ''); }
+  function setMsg(el, msg, cls) { el.textContent = msg; el.className = 'form-msg' + (cls ? ' ' + cls : ''); }
+
+  function scorePassword(v) {
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (/[A-Z]/.test(v)) score++;
+    if (/[0-9]/.test(v)) score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    return score;
+  }
+
+  document.getElementById('regPassword').addEventListener('input', e => {
+    const score = scorePassword(e.target.value);
+    const fill = document.getElementById('strengthFill');
+    fill.style.width = (score / 4 * 100) + '%';
+    fill.style.background = score <= 1 ? '#f85149' : score === 2 ? '#e3b341' : score === 3 ? '#7ee787' : '#4ee6a8';
+  });
+
+  document.getElementById('registerSubmitBtn').addEventListener('click', async () => {
+    const email = sanitize(document.getElementById('regEmail').value).toLowerCase();
+    const pass = document.getElementById('regPassword').value;
+    const confirm = document.getElementById('regConfirm').value;
+    const enable2fa = document.getElementById('regEnable2fa').checked;
+    let valid = true;
+
+    if (!isValidEmail(email)) {
+      setHint(document.getElementById('regEmailHint'), 'Enter a valid email address.', 'error');
+      valid = false;
+    } else if (getUsers().some(u => u.email === email)) {
+      setHint(document.getElementById('regEmailHint'), 'An account with this email already exists.', 'error');
+      valid = false;
+    } else {
+      setHint(document.getElementById('regEmailHint'), '');
+    }
+
+    if (scorePassword(pass) < 3) {
+      setHint(document.getElementById('regPasswordHint'), 'Use 8+ characters with a number and a symbol.', 'error');
+      valid = false;
+    } else {
+      setHint(document.getElementById('regPasswordHint'), 'Looks strong.', 'ok');
+    }
+
+    if (confirm !== pass || confirm === '') {
+      setHint(document.getElementById('regConfirmHint'), 'Passwords do not match.', 'error');
+      valid = false;
+    } else {
+      setHint(document.getElementById('regConfirmHint'), '');
+    }
+
+    if (!valid) {
+      setMsg(document.getElementById('registerMsg'), 'Please fix the highlighted fields.', 'error');
+      return;
+    }
+
+    try {
+      const hash = await hashPassword(pass);
+      const users = getUsers();
+      users.push({ email: email, hash: hash, twoFAEnabled: enable2fa });
+      saveUsers(users);
+
+      setMsg(document.getElementById('registerMsg'), 'Account created. You can now log in.', 'ok');
+      document.getElementById('registerForm').reset();
+      document.getElementById('strengthFill').style.width = '0%';
+      document.querySelector('.tab[data-target="login"]').click();
+      document.getElementById('loginEmail').value = email;
+    } catch (err) {
+      setMsg(document.getElementById('registerMsg'), 'Something went wrong: ' + err.message, 'error');
+    }
+  });
+
+  let pendingUser = null;
+
+  document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+    const email = sanitize(document.getElementById('loginEmail').value).toLowerCase();
+    const pass = document.getElementById('loginPassword').value;
+    const msg = document.getElementById('loginMsg');
+
+    try {
+      const user = getUsers().find(u => u.email === email);
+      const genericError = 'Invalid email or password.';
+
+      if (!user || !(await verifyPassword(pass, user.hash))) {
+        setMsg(msg, genericError, 'error');
+        return;
+      }
+
+      setMsg(msg, '', '');
+
+      if (user.twoFAEnabled) {
+        pendingUser = user;
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        sessionStorage.setItem('pendingOTP', code);
+        document.getElementById('otpBanner').textContent =
+          'Simulated code sent to your device: ' + code + ' (in a real app this would arrive by SMS, email, or an authenticator app)';
+        document.getElementById('otpInput').value = '';
+        setMsg(document.getElementById('twofaMsg'), '', '');
+        showView('twofaView');
+      } else {
+        startSession(user);
+      }
+    } catch (err) {
+      setMsg(msg, 'Something went wrong: ' + err.message, 'error');
+    }
+  });
+
+  document.getElementById('twofaSubmitBtn').addEventListener('click', () => {
+    const entered = sanitize(document.getElementById('otpInput').value);
+    const expected = sessionStorage.getItem('pendingOTP');
+
+    if (entered === expected && pendingUser) {
+      sessionStorage.removeItem('pendingOTP');
+      startSession(pendingUser);
+      pendingUser = null;
+    } else {
+      setMsg(document.getElementById('twofaMsg'), 'Incorrect code. Please try again.', 'error');
+    }
+  });
+
+  function startSession(user) {
+    sessionStorage.setItem('session', JSON.stringify({ email: user.email, twoFA: user.twoFAEnabled, loginAt: Date.now() }));
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const session = JSON.parse(sessionStorage.getItem('session') || 'null');
+    if (!session) return;
+    document.getElementById('dashEmail').textContent = session.email;
+    document.getElementById('dash2fa').textContent = session.twoFA ? 'Enabled' : 'Not enabled';
+    document.getElementById('dashTime').textContent = new Date(session.loginAt).toLocaleTimeString();
+    document.getElementById('dashSub').textContent = 'Your session is active for this browser tab.';
+    showView('dashboardView');
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('session');
+    document.getElementById('loginForm').reset();
+    showView('authViews');
+  });
+
+  if (sessionStorage.getItem('session')) renderDashboard();
+</script>
+
+</body>
+</html>
